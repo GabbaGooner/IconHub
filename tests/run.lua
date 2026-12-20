@@ -71,6 +71,29 @@ test('shape: setting, then GetMinimapShape, then ShaguTweaks, then round', funct
 	IconHubDB.shape = 'square'; equal(IconHub.shape(), 'square')
 end)
 
+local function names(list) local r = {} for _, f in ipairs(list) do tinsert(r, f:GetName() or '?') end return table.concat(r, ',') end
+test('finds addon buttons on the edge, sorted', function()
+	start(); wow.button('ZedButton', 10); wow.button('AlphaButton', 100)
+	equal(names(IconHub.candidates()), 'AlphaButton,ZedButton')
+end)
+test('skips game frames, pins inside the map and the square border', function()
+	start(); wow.button('QuestPin', 30, { distance = 20 })
+	equal(names(IconHub.candidates()), '')
+end)
+test('finds a button on UIParent placed at the edge', function()
+	start(); wow.button('LooseButton', 300, { parent = UIParent })
+	equal(names(IconHub.candidates()), 'LooseButton')
+end)
+test('ignored names are skipped, added names are found anywhere', function()
+	start(); wow.button('A', 10); wow.button('Far', 10, { distance = 400 })
+	IconHubDB.ignored.A = true; IconHubDB.added.Far = true
+	equal(names(IconHub.candidates()), 'Far')
+end)
+test('unnamed buttons are found too', function()
+	start(); wow.button(nil, 10)
+	equal(table.getn(IconHub.candidates()), 1)
+end)
+
 if arg[1] then
 	tests[arg[1]]()
 	return
