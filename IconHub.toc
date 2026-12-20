@@ -1,0 +1,6 @@
+## Interface: 11200
+## Title: IconHub
+## Notes: Collects addon buttons from the minimap edge into one hub.
+## SavedVariables: IconHubDB
+
+core.lua
