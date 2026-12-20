@@ -5,6 +5,7 @@ local wow = { now = 1000, clock = 1700000000, chat = {} }
 -- Lua 5.0 names that newer versions dropped, and the globals the client adds.
 table.getn = function(t) return #t end
 math.mod = math.fmod
+math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
 unpack = table.unpack
 format, strfind, strlower, strupper = string.format, string.find, string.lower, string.upper
 tinsert, tremove, sort = table.insert, table.remove, table.sort
