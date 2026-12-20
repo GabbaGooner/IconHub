@@ -70,7 +70,7 @@ local function pick(frame)
 	refresh()
 end
 
-local function start_pick()
+function IconHub.start_pick()
 	waited, last_refused = 0, nil
 	say('IconHub: hover the button and press Ctrl.')
 	picker:SetScript('OnUpdate', function()
@@ -296,7 +296,7 @@ SlashCmdList.ICONHUB = function(msg)
 	if word == '' then
 		toggle_options()
 	elseif word == 'add' then
-		start_pick()
+		IconHub.start_pick()
 	elseif word == 'reset' then
 		reset()
 	else

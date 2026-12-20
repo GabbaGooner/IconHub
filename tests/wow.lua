@@ -189,6 +189,26 @@ function wow.cell_of(name)
 end
 
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) table.insert(wow.chat, msg) end }
+function wow.count_chat(text)
+	local n = 0
+	for _, line in ipairs(wow.chat) do if line == text then n = n + 1 end end
+	return n
+end
+
+-- GameTooltip with only the 1.12 methods the addon uses; wow.tooltip_has(text) looks for a line.
+wow.tooltip = { lines = {}, shown = false }
+GameTooltip = {
+	SetOwner = function(_, owner, anchor) wow.tooltip = { lines = {}, shown = false, owner = owner, anchor = anchor } end,
+	SetText = function(_, text) table.insert(wow.tooltip.lines, text) end,
+	AddLine = function(_, text) table.insert(wow.tooltip.lines, text) end,
+	Show = function() wow.tooltip.shown = true end,
+	Hide = function() wow.tooltip.shown = false end,
+}
+function wow.tooltip_has(text)
+	if not wow.tooltip.shown then return false end
+	for _, line in ipairs(wow.tooltip.lines) do if line == text then return true end end
+	return false
+end
 function ReloadUI() wow.reloads = (wow.reloads or 0) + 1 end
 
 -- Pick mode reads these: the frame under the cursor and whether Ctrl is held.
