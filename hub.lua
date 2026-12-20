@@ -59,8 +59,8 @@ local function anchor_panel()
 		panel:SetPoint('TOPRIGHT', hub, 'BOTTOMLEFT', 0, 0)
 		return
 	end
-	local right = x > UIParent:GetWidth() / 2
-	local top = y > UIParent:GetHeight() / 2
+	local right = x > GetScreenWidth() / 2
+	local top = y > GetScreenHeight() / 2
 	local own = (top and 'TOP' or 'BOTTOM') .. (right and 'RIGHT' or 'LEFT')
 	local theirs = (top and 'BOTTOM' or 'TOP') .. (right and 'LEFT' or 'RIGHT')
 	panel:SetPoint(own, hub, theirs, 0, 0)

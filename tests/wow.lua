@@ -241,6 +241,9 @@ function FauxScrollFrame_OnVerticalScroll(step, update)
 	update()
 end
 
+function GetScreenWidth() return 1600 end
+function GetScreenHeight() return 1200 end
+
 -- The cursor, in screen pixels (every scale is 1).
 local cursor = { MINIMAP_X, MINIMAP_Y }
 function GetCursorPosition() return cursor[1], cursor[2] end
@@ -290,7 +293,9 @@ local NEVER_ON_CLUSTER = { 'GameTimeFrame', 'MinimapZoneTextButton', 'MinimapTog
 local function build_client()
 	UIParent = object()
 	UIParent.kind = 'Frame'
-	UIParent.width, UIParent.height, UIParent.center = 1600, 1200, { 800, 600 }
+	-- The screen is 1600 x 1200. Like the real client (UI scale 0.9 on a 1920x1080 screen: GetWidth 1365,
+	-- GetRight 1517), UIParent:GetWidth/GetHeight report less than that; GetScreenWidth/Height are right.
+	UIParent.width, UIParent.height, UIParent.center = 1440, 1080, { 800, 600 }
 	WorldFrame = object()
 	MinimapCluster = CreateFrame('Frame', 'MinimapCluster', UIParent)
 	Minimap = CreateFrame('Frame', 'Minimap', MinimapCluster)

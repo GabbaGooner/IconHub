@@ -13,7 +13,8 @@ end
 -- Keeps the centre of a frame on the screen.
 function IconHub.clamp(frame, x, y)
 	local halfw, halfh = (frame:GetWidth() or 0) / 2, (frame:GetHeight() or 0) / 2
-	local maxx, maxy = UIParent:GetWidth() - halfw, UIParent:GetHeight() - halfh
+	-- Not UIParent:GetWidth(): in the game it is smaller than the screen when the UI scale is not 1.
+	local maxx, maxy = GetScreenWidth() - halfw, GetScreenHeight() - halfh
 	if x > maxx then x = maxx end
 	if x < halfw then x = halfw end
 	if y > maxy then y = maxy end
