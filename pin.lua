@@ -56,9 +56,9 @@ function IconHub.drag_start()
 	local kind = 'button'
 	if frame == IconHubButton then kind = 'hub' elseif state and state.game then kind = 'game' elseif not state then return end
 	drag = { frame = frame, kind = kind, strata = frame:GetFrameStrata(), level = frame:GetFrameLevel() }
-	frame:SetFrameStrata('TOOLTIP')
 	local x, y = cursor_in_ui()
 	IconHub.place(frame, UIParent, 'CENTER', UIParent, 'BOTTOMLEFT', x, y) -- out of a closed panel at once
+	frame:SetFrameStrata('TOOLTIP')
 	driver:SetScript('OnUpdate', function()
 		if not drag then return end
 		if not drag.frame:IsVisible() then finish(true); return end -- hidden mid-drag: no OnDragStop will come
@@ -85,9 +85,11 @@ function finish(cancel)
 	local edge = not cancel and distance >= r - 15 and distance <= r + 40
 
 	local state = IconHub.state[frame]
+	if not state and kind ~= 'hub' then return end -- released mid-drag
 	if kind == 'hub' then
 		if edge then IconHubDB.hub_angle = angle end
 		on_minimap_edge(frame, IconHubDB.hub_angle, old_strata, old_level)
+		IconHub.apply_pins() -- game icons on their default spot follow the hub
 	elseif kind == 'game' then
 		local name = frame:GetName()
 		if edge then IconHubDB.game_angles[name] = angle end

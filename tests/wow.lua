@@ -195,9 +195,10 @@ function UIDropDownMenu_SetWidth(width, frame) frame.width = width end
 -- FauxScrollFrame helpers (1.12 signatures). OnVerticalScroll reads this and arg1 like the client:
 -- the scroll value in pixels becomes the offset in rows.
 function FauxScrollFrame_Update(frame, items, shown, step)
-	local most = items - shown
-	if most < 0 then most = 0 end
-	if (frame.offset or 0) > most then frame.offset = most end
+	-- Like UIPanelTemplates.lua: nothing happens (no range, no bar) while the frame isn't visible,
+	-- and the offset is never clamped here.
+	if not frame:IsVisible() then return end
+	frame.range = items > shown and (items - shown) * step or 0
 	return items > shown
 end
 function FauxScrollFrame_GetOffset(frame) return frame.offset or 0 end
@@ -226,7 +227,7 @@ end
 function wow.button(name, angle, options)
 	options = options or {}
 	local button = CreateFrame('Button', name, options.parent or Minimap)
-	button:SetWidth(31); button:SetHeight(31)
+	button:SetWidth(options.size or 31); button:SetHeight(options.size or 31)
 	place_on_circle(button, button.parent, angle, options.distance or 80)
 	button.clicks = 0
 	button:SetScript('OnClick', function() this.clicks = this.clicks + 1 end)
@@ -241,7 +242,7 @@ end
 -- The frames the client always has around the minimap.
 local NEVER_ON_MINIMAP = { 'MiniMapTrackingFrame', 'MinimapZoomIn', 'MinimapZoomOut', 'MinimapPing' }
 local NEVER_ON_CLUSTER = { 'GameTimeFrame', 'MinimapZoneTextButton', 'MinimapToggleButton', 'MinimapBorder',
-	'MinimapBorderTop', 'MinimapBackdrop', 'MiniMapWorldMapButton', 'MinimapClock' }
+	'MinimapBorderTop', 'MinimapBackdrop', 'MiniMapWorldMapButton' }
 local function build_client()
 	UIParent = object()
 	UIParent.kind = 'Frame'
@@ -261,6 +262,10 @@ local function build_client()
 			angle = angle + 25
 		end
 	end
+	-- ShaguTweaks' clock: a frame named 'Clock' on the minimap, kept in the global MinimapClock.
+	MinimapClock = CreateFrame('Frame', 'Clock', Minimap)
+	MinimapClock.width, MinimapClock.height = 40, 14
+	place_on_circle(MinimapClock, Minimap, 270, 70)
 	-- Game icons: both hidden until the game shows them.
 	for _, name in ipairs { 'MiniMapBattlefieldFrame', 'MiniMapMailFrame' } do
 		local frame = CreateFrame('Button', name, MinimapCluster)

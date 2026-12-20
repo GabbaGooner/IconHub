@@ -17,17 +17,36 @@ IconHub.left_alone = IconHub.left_alone or {} -- unnamed frames the user gave ba
 local GAME_SET = set(IconHub.GAME)
 local MAX_LOOSE_SIZE = 40
 
+-- Frames the hub must never take: the NEVER names, the objects behind them (ShaguTweaks' clock is
+-- named 'Clock' but stored in the global MinimapClock), and anything with Tracking in its name.
+function IconHub.never(frame)
+	local name = frame:GetName()
+	if name and (IconHub.NEVER[name] or string.find(name, 'Tracking')) then return true end
+	for never in pairs(IconHub.NEVER) do
+		if getglobal(never) == frame then return true end
+	end
+	return false
+end
+
+local function is_frame(frame)
+	return type(frame) == 'table' and type(frame.SetScript) == 'function' and type(frame.GetNumPoints) == 'function'
+end
+IconHub.is_frame = is_frame
+
 local function allowed(frame, name)
-	if IconHub.own[frame] or IconHub.left_alone[frame] then return false end
-	if name and (IconHub.NEVER[name] or GAME_SET[name] or IconHubDB.ignored[name]) then return false end
+	if IconHub.own[frame] or IconHub.left_alone[frame] or IconHub.never(frame) then return false end
+	if name and (GAME_SET[name] or IconHubDB.ignored[name]) then return false end
 	return true
 end
 
-local function on_edge(frame)
+-- Addon buttons sit on the rim (about r + 4). pfQuest's 14 px pins on the map are far smaller and
+-- sit well inside it, so a small frame or one inside r - 4 is not a button.
+local function on_edge(frame, parent)
 	local distance = IconHub.distance_from_minimap(frame)
 	if not distance then return false end
+	if parent and frame:GetWidth() < 18 then return false end
 	local r = Minimap:GetWidth() / 2
-	return distance >= 0.75 * r and distance <= r + 40
+	return distance >= r - 4 and distance <= r + 40
 end
 
 function IconHub.candidates()
@@ -43,7 +62,7 @@ function IconHub.candidates()
 		local children = { parent:GetChildren() }
 		for i = 1, table.getn(children) do
 			local frame = children[i]
-			if allowed(frame, frame:GetName()) and on_edge(frame) then take(frame) end
+			if allowed(frame, frame:GetName()) and on_edge(frame, true) then take(frame) end
 		end
 	end
 
@@ -60,7 +79,7 @@ function IconHub.candidates()
 	-- Added by hand: found by name, wherever they are.
 	for name in pairs(IconHubDB.added) do
 		local frame = getglobal(name)
-		if type(frame) == 'table' and frame.GetName and not IconHub.own[frame] and not IconHub.NEVER[name] then
+		if is_frame(frame) and frame.GetName and not IconHub.own[frame] and not IconHub.never(frame) then
 			take(frame)
 		end
 	end

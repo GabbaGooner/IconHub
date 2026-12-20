@@ -30,7 +30,7 @@ local function sort_collected()
 end
 
 function IconHub.collect(frame)
-	if IconHub.state[frame] then return end
+	if IconHub.state[frame] or not IconHub.is_frame(frame) then return end
 	local points = {}
 	for i = 1, frame:GetNumPoints() do
 		points[i] = { frame:GetPoint(i) }

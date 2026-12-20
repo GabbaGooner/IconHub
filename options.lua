@@ -44,9 +44,9 @@ local function refused(frame)
 	if frame == WorldFrame or frame == UIParent or frame == Minimap or frame == MinimapCluster then return true end
 	if type(frame.SetScript) ~= 'function' or type(frame.RegisterForDrag) ~= 'function' then return true end
 	if inside_own(frame) then return true end
+	if IconHub.never(frame) then return true end
 	local name = frame:GetName()
 	if name then
-		if IconHub.NEVER[name] then return true end
 		for _, game in ipairs(IconHub.GAME) do
 			if game == name then return true end
 		end
@@ -270,8 +270,8 @@ local function toggle_options()
 	if options:IsShown() then
 		options:Hide()
 	else
+		options:Show() -- first: FauxScrollFrame_Update sets the range only on a visible frame
 		refresh()
-		options:Show()
 	end
 end
 

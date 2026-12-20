@@ -94,6 +94,34 @@ test('unnamed buttons are found too', function()
 	equal(table.getn(IconHub.candidates()), 1)
 end)
 
+test('pfQuest pins on the map are not collected', function()
+	start(); wow.button('pfMiniMapPin7', 30, { distance = 60, size = 14 })
+	wow.button('pfMiniMapPin8', 30, { distance = 78, size = 14 })
+	equal(names(IconHub.candidates()), '')
+	IconHub.scan(); equal(IconHub.state[pfMiniMapPin7], nil)
+end)
+test('the ShaguTweaks clock (named Clock) is never collected', function()
+	start(); equal(MinimapClock:GetName(), 'Clock')
+	IconHub.scan(); equal(IconHub.state[MinimapClock], nil)
+	IconHubDB.added.Clock = true; equal(names(IconHub.candidates()), '')
+end)
+test('a frame with Tracking in its name is never collected', function()
+	start(); wow.button('MiniMapTrackingButton2', 60); IconHubDB.added.MiniMapTrackingButton2 = true
+	equal(names(IconHub.candidates()), '')
+end)
+test('pick mode refuses the clock and Tracking frames', function()
+	start(); SlashCmdList.ICONHUB('add'); wow.ctrl = true
+	local t = wow.button('SomeTrackingThing', 10, { distance = 400 })
+	for _, frame in ipairs { MinimapClock, t } do
+		wow.mouse_focus = frame; wow.run(0.2)
+		equal(IconHub.state[frame], nil)
+	end
+end)
+test('a name that resolves to a non-frame table does not break scans', function()
+	start(); NotAFrame = { GetName = function() return 'x' end }
+	IconHubDB.added.NotAFrame = true; IconHub.scan()
+	equal(table.getn(IconHub.collected), 0)
+end)
 test('NEVER wins over names added by hand', function()
 	start(); IconHubDB.added.MiniMapTrackingFrame = true
 	equal(names(IconHub.candidates()), '')
@@ -203,6 +231,17 @@ test('not allowing the battleground icon again puts it back', function()
 	start(); local anchor = MiniMapBattlefieldFrame.anchor
 	IconHub.set_game('MiniMapBattlefieldFrame', true); IconHub.set_game('MiniMapBattlefieldFrame', false)
 	equal(same_anchor(MiniMapBattlefieldFrame.anchor, anchor), true)
+end)
+test('moving the hub moves game icons on their default spot', function()
+	start(); IconHub.set_game('MiniMapBattlefieldFrame', true)
+	drag(IconHubButton, 30, 72)
+	local x, y = IconHub.edge_offset(5, 'round')
+	near(MiniMapBattlefieldFrame.center[1], 800 + x); near(MiniMapBattlefieldFrame.center[2], 600 + y)
+end)
+test('a drag whose button was released mid-drag ends quietly', function()
+	start(); local b = wow.button('Fav', 10); IconHub.scan()
+	wow.call(b, 'OnDragStart'); IconHub.release(b); IconHub.drag_stop()
+	equal(IconHub.dragging(), nil)
 end)
 test('dragging the hub button along the edge saves its angle', function()
 	start(); drag(IconHubButton, 30, 72); near(IconHubDB.hub_angle, 30)
@@ -321,6 +360,7 @@ test('both lists scroll: the 13th collected button can be reached and left alone
 	for i = 1, 13 do wow.button(string.format('B%02d', i), i * 20) end
 	IconHub.scan(); SlashCmdList.ICONHUB('')
 	local rows, scroll = IconHubOptions.collected_rows, IconHubOptions.collected_scroll
+	equal(scroll.range, 5 * 20) -- the range is set on the very first open
 	equal(table.getn(rows), 8); equal(rows[8].label.text_value, 'B08')
 	arg1 = 5 * 20; wow.call(scroll, 'OnVerticalScroll')
 	equal(rows[8].label.text_value, 'B13'); equal(rows[8]:IsShown(), true)
