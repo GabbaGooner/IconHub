@@ -122,6 +122,33 @@ test('a button made after login is collected by the rescan', function()
 	equal(IconHub.state[b] ~= nil, true)
 end)
 
+test('the hub button sits on the edge at its saved angle', function()
+	start()
+	local x, y = IconHub.edge_offset(200, 'round')
+	near(IconHubButton.center[1], 800 + x); near(IconHubButton.center[2], 600 + y)
+end)
+test('clicking the hub button opens and closes the panel', function()
+	start(); equal(IconHubPanel:IsShown(), false)
+	wow.call(IconHubButton, 'OnClick'); equal(IconHubPanel:IsShown(), true)
+	wow.call(IconHubButton, 'OnClick'); equal(IconHubPanel:IsShown(), false)
+end)
+test('collected buttons fill the grid in order, five per row', function()
+	start()
+	for i = 1, 6 do wow.button('B' .. i, i * 10) end
+	wow.call(IconHubButton, 'OnClick')
+	equal(wow.button_named('B1'):GetParent(), IconHubPanel)
+	equal(wow.cell_of('B6'), '2,1') -- row 2, column 1
+end)
+test('a button its addon hides leaves no gap', function()
+	start()
+	for i = 1, 3 do wow.button('B' .. i, i * 10) end
+	wow.call(IconHubButton, 'OnClick'); B2:Hide(); wow.run(0.6)
+	equal(wow.cell_of('B3'), '1,2')
+end)
+test('the hub button is never collected', function()
+	start(); IconHub.scan(); equal(IconHub.state[IconHubButton], nil)
+end)
+
 if arg[1] then
 	tests[arg[1]]()
 	return

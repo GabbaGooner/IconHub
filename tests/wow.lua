@@ -150,6 +150,14 @@ function wow.run(seconds)
 	end
 end
 
+function wow.button_named(name) return _G[name] end
+-- 'row,column' of a frame in the panel grid, from its TOPLEFT anchor (8 px padding, 34 px cells).
+function wow.cell_of(name)
+	local a = _G[name].anchor
+	if not a or a[1] ~= 'TOPLEFT' or a[2] ~= IconHubPanel then return nil end
+	return math.floor((-a[5] - 8) / 34 + 1.5) .. ',' .. math.floor((a[4] - 8) / 34 + 1.5)
+end
+
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) table.insert(wow.chat, msg) end }
 function ReloadUI() wow.reloads = (wow.reloads or 0) + 1 end
 
