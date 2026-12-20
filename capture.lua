@@ -63,6 +63,15 @@ function IconHub.place(frame, parent, point, relative, relpoint, x, y)
 	set_point(frame, point, relative, relpoint, x, y)
 end
 
+-- Re-anchors without SetParent or a strata change: what a drag may do (see pin.lua).
+function IconHub.move(frame, point, relative, relpoint, x, y)
+	local state = IconHub.state[frame]
+	local clear = state and state.ClearAllPoints or frame.ClearAllPoints
+	local set_point = state and state.SetPoint or frame.SetPoint
+	clear(frame)
+	set_point(frame, point, relative, relpoint, x, y)
+end
+
 function IconHub.release(frame)
 	local state = IconHub.state[frame]
 	if not state then return end

@@ -56,14 +56,15 @@ function IconHub.drag_start()
 	local kind = 'button'
 	if frame == IconHubButton then kind = 'hub' elseif state and state.game then kind = 'game' elseif not state then return end
 	drag = { frame = frame, kind = kind, strata = frame:GetFrameStrata(), level = frame:GetFrameLevel() }
+	-- Only move the frame. Confirmed in the game: re-attaching it (SetParent) and raising its strata
+	-- while it follows the cursor stops OnDragStop from arriving, so the drag never ends.
 	local x, y = cursor_in_ui()
-	IconHub.place(frame, UIParent, 'CENTER', UIParent, 'BOTTOMLEFT', x, y) -- out of a closed panel at once
-	frame:SetFrameStrata('TOOLTIP')
+	IconHub.move(frame, 'CENTER', UIParent, 'BOTTOMLEFT', x, y)
 	driver:SetScript('OnUpdate', function()
 		if not drag then return end
 		if not drag.frame:IsVisible() then finish(true); return end -- hidden mid-drag: no OnDragStop will come
 		local x, y = cursor_in_ui()
-		IconHub.place(drag.frame, UIParent, 'CENTER', UIParent, 'BOTTOMLEFT', x, y)
+		IconHub.move(drag.frame, 'CENTER', UIParent, 'BOTTOMLEFT', x, y)
 	end)
 end
 

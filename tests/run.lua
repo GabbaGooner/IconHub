@@ -191,6 +191,8 @@ test('collected buttons take the panel strata and give back their own', function
 end)
 
 local function drag(frame, angle, distance)
+	-- In the game a button in the hub can only be dragged while the hub is open.
+	if frame:GetParent() == IconHubPanel and not IconHubPanel:IsShown() then IconHub.toggle() end
 	wow.call(frame, 'OnDragStart'); wow.cursor_at(angle, distance); wow.run(0.1); wow.call(frame, 'OnDragStop')
 end
 test('dragging a button to the edge pins it there and saves it', function()
@@ -250,9 +252,19 @@ end)
 test('the open panel does not pull a dragged grid button back', function()
 	start(); local b = wow.button('Fav', 10); IconHub.scan(); IconHub.toggle()
 	wow.call(b, 'OnDragStart'); wow.cursor_at(135, 75); wow.run(0.6)
-	equal(b:GetParent() == IconHubPanel, false); equal(b:GetFrameStrata(), 'TOOLTIP')
+	equal(b:GetParent(), IconHubPanel); equal(b:GetFrameStrata(), IconHubPanel:GetFrameStrata())
+	near(b.anchor[4], 800 + 75 * math.cos(math.rad(135))); equal(b.anchor[2], UIParent)
 	wow.call(b, 'OnDragStop')
 	near(IconHubDB.pins.Fav, 135); equal(b:GetParent(), Minimap)
+end)
+-- Confirmed in the game: re-attaching the button and raising its strata while it follows the cursor
+-- stops OnDragStop from arriving, so the drag never ends. A drag only moves the button.
+test('dragging the hub button only moves it: same parent and strata', function()
+	start()
+	wow.call(IconHubButton, 'OnDragStart'); wow.cursor_at(30, 150); wow.run(0.2)
+	equal(IconHubButton:GetParent(), Minimap); equal(IconHubButton:GetFrameStrata(), 'MEDIUM')
+	near(IconHubButton.anchor[4], 800 + 150 * math.cos(math.rad(30)))
+	wow.call(IconHubButton, 'OnDragStop'); equal(IconHub.dragging(), nil)
 end)
 test('a drag whose frame gets hidden ends by itself', function()
 	start(); IconHub.set_game('MiniMapBattlefieldFrame', true)
