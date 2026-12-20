@@ -53,6 +53,8 @@ function METHODS:GetHeight() return self.height or 100 end
 function METHODS:SetFrameStrata(strata) self.strata = strata end
 function METHODS:SetChecked(value) self.checked = value end
 function METHODS:GetChecked() return self.checked end
+function METHODS:IsUserPlaced() return self.user_placed or false end
+function METHODS:SetUserPlaced(value) self.user_placed = value and true or false end
 function METHODS:GetFrameStrata() return self.strata or 'MEDIUM' end
 function METHODS:GetEffectiveScale() return 1 end
 function METHODS:GetObjectType() return self.kind end
@@ -223,6 +225,14 @@ local function place_on_circle(frame, parent, angle, distance)
 	frame:SetPoint('CENTER', parent, 'CENTER', cx - pc[1], cy - pc[2])
 	frame.center = { cx, cy }
 end
+-- The check button whose label text is `label`.
+function wow.check_named(label)
+	for _, frame in ipairs(frames) do
+		local text = frame.global_name and _G[frame.global_name .. 'Text']
+		if frame.kind == 'CheckButton' and text and text.text_value == label then return frame end
+	end
+	error('no check button labelled ' .. label)
+end
 -- An addon-style minimap button.
 function wow.button(name, angle, options)
 	options = options or {}
@@ -230,6 +240,7 @@ function wow.button(name, angle, options)
 	button:SetWidth(options.size or 31); button:SetHeight(options.size or 31)
 	place_on_circle(button, button.parent, angle, options.distance or 80)
 	button.clicks = 0
+	button.user_placed = options.user_placed
 	button:SetScript('OnClick', function() this.clicks = this.clicks + 1 end)
 	if options.drags then
 		button.drag_starts, button.drag_stops = 0, 0

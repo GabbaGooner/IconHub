@@ -36,15 +36,20 @@ function IconHub.collect(frame)
 		points[i] = { frame:GetPoint(i) }
 	end
 	sequence = sequence + 1
+	-- A user-placed frame gets its position saved by the game at logout and restored at the next login,
+	-- before IconHub runs. Keep the hub grid position out of that file while the frame is collected.
+	local user_placed
+	if type(frame.IsUserPlaced) == 'function' then user_placed = frame:IsUserPlaced() and true or false end
 	IconHub.state[frame] = {
 		parent = frame:GetParent(), points = points,
 		drag_start = frame:GetScript('OnDragStart'), drag_stop = frame:GetScript('OnDragStop'),
-		key = frame:GetName(), seq = sequence,
+		key = frame:GetName(), seq = sequence, user_placed = user_placed,
 		strata = frame:GetFrameStrata(), level = frame:GetFrameLevel(),
 		SetParent = frame.SetParent, SetPoint = frame.SetPoint,
 		ClearAllPoints = frame.ClearAllPoints, SetAllPoints = frame.SetAllPoints,
 	}
 	frame.SetPoint, frame.ClearAllPoints, frame.SetAllPoints = nothing, nothing, nothing
+	if user_placed then frame:SetUserPlaced(false) end
 	frame:RegisterForDrag('LeftButton')
 	frame:SetScript('OnDragStart', function() IconHub.drag_start() end)
 	frame:SetScript('OnDragStop', function() IconHub.drag_stop() end)
@@ -84,6 +89,7 @@ function IconHub.release(frame)
 	frame:SetFrameStrata(state.strata); frame:SetFrameLevel(state.level)
 	frame:SetScript('OnDragStart', state.drag_start)
 	frame:SetScript('OnDragStop', state.drag_stop)
+	if state.user_placed then frame:SetUserPlaced(true) end
 	IconHub.state[frame] = nil
 	remove_from(IconHub.collected, frame)
 end

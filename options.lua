@@ -2,7 +2,6 @@
 IconHub = IconHub or {}
 
 local PICK_SECONDS = 15
-local GAME_LABELS = { 'Battleground icon', 'Mail icon', 'Meeting stone icon' }
 local SHAPES = { { 'auto', 'Automatic' }, { 'round', 'Round' }, { 'square', 'Square' } }
 
 local function say(text) DEFAULT_CHAT_FRAME:AddMessage(text) end
@@ -135,13 +134,14 @@ close:SetScript('OnClick', function() options:Hide() end)
 -- Game icons: one check button each.
 label(options, 'Game icons on the minimap edge', 16, -40)
 local boxes = {}
-for i, game in ipairs(IconHub.GAME) do
+for i, setting in ipairs(IconHub.GAME_SETTINGS) do
 	local box = CreateFrame('CheckButton', 'IconHubOptionsGame' .. i, options, 'UICheckButtonTemplate')
 	box:SetWidth(24); box:SetHeight(24)
 	box:SetPoint('TOPLEFT', options, 'TOPLEFT', 16, -50 - i * 24)
-	getglobal('IconHubOptionsGame' .. i .. 'Text'):SetText(GAME_LABELS[i] or game)
+	getglobal('IconHubOptionsGame' .. i .. 'Text'):SetText(setting.label)
 	box:SetScript('OnClick', function()
-		IconHub.set_game(game, this:GetChecked() and true or false)
+		local on = this:GetChecked() and true or false
+		for _, name in ipairs(setting.names) do IconHub.set_game(name, on) end
 		refresh()
 	end)
 	boxes[i] = box
@@ -247,8 +247,12 @@ function refresh()
 		UIDropDownMenu_Initialize(dropdown, fill_menu)
 		UIDropDownMenu_SetWidth(100, dropdown)
 	end
-	for i, game in ipairs(IconHub.GAME) do
-		boxes[i]:SetChecked(IconHubDB.game[game] and 1 or nil)
+	for i, setting in ipairs(IconHub.GAME_SETTINGS) do
+		local on
+		for _, name in ipairs(setting.names) do
+			if IconHubDB.game[name] then on = 1 end
+		end
+		boxes[i]:SetChecked(on)
 	end
 	UIDropDownMenu_SetText(shape_text(), dropdown)
 

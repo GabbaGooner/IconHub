@@ -10,7 +10,13 @@ end
 IconHub.NEVER = set { 'MiniMapTrackingFrame', 'GameTimeFrame', 'MinimapZoomIn', 'MinimapZoomOut',
 	'MinimapZoneTextButton', 'MinimapToggleButton', 'MinimapBorder', 'MinimapBorderTop', 'MinimapBackdrop',
 	'MiniMapWorldMapButton', 'MinimapPing', 'MinimapClock' }
-IconHub.GAME = { 'MiniMapBattlefieldFrame', 'MiniMapMailFrame', 'MiniMapMeetingStoneFrame' }
+IconHub.GAME = { 'MiniMapBattlefieldFrame', 'TWMiniMapBattlefieldFrame', 'MiniMapMailFrame', 'MiniMapMeetingStoneFrame' }
+-- One check box each in the options window; the server's battleground icon shares the vanilla one's box.
+IconHub.GAME_SETTINGS = {
+	{ label = 'Battleground icon', names = { 'MiniMapBattlefieldFrame', 'TWMiniMapBattlefieldFrame' } },
+	{ label = 'Mail icon', names = { 'MiniMapMailFrame' } },
+	{ label = 'Meeting stone icon', names = { 'MiniMapMeetingStoneFrame' } },
+}
 IconHub.own = IconHub.own or {}
 IconHub.left_alone = IconHub.left_alone or {} -- unnamed frames the user gave back, this session only
 
