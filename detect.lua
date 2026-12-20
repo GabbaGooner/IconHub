@@ -12,12 +12,13 @@ IconHub.NEVER = set { 'MiniMapTrackingFrame', 'GameTimeFrame', 'MinimapZoomIn', 
 	'MiniMapWorldMapButton', 'MinimapPing', 'MinimapClock' }
 IconHub.GAME = { 'MiniMapBattlefieldFrame', 'MiniMapMailFrame', 'MiniMapMeetingStoneFrame' }
 IconHub.own = IconHub.own or {}
+IconHub.left_alone = IconHub.left_alone or {} -- unnamed frames the user gave back, this session only
 
 local GAME_SET = set(IconHub.GAME)
 local MAX_LOOSE_SIZE = 40
 
 local function allowed(frame, name)
-	if IconHub.own[frame] then return false end
+	if IconHub.own[frame] or IconHub.left_alone[frame] then return false end
 	if name and (IconHub.NEVER[name] or GAME_SET[name] or IconHubDB.ignored[name]) then return false end
 	return true
 end

@@ -1,7 +1,6 @@
 -- Slash commands, pick mode and the options window (Lua 5.0).
 IconHub = IconHub or {}
 
-local MAX_ROWS = 12 -- rows per list; more entries are not shown (no scroll frame)
 local PICK_SECONDS = 15
 local GAME_LABELS = { 'Battleground icon', 'Mail icon', 'Meeting stone icon' }
 local SHAPES = { { 'auto', 'Automatic' }, { 'round', 'Round' }, { 'square', 'Square' } }
@@ -16,6 +15,8 @@ function IconHub.leave_alone(frame)
 		IconHubDB.pins[name] = nil
 		IconHubDB.added[name] = nil
 		IconHubDB.ignored[name] = true
+	else
+		IconHub.left_alone[frame] = true -- this session only: there is nothing to save it under
 	end
 	IconHub.release(frame)
 	IconHub.layout()
@@ -61,6 +62,7 @@ local function pick(frame)
 		IconHubDB.added[name] = true
 		IconHubDB.ignored[name] = nil
 	end
+	IconHub.left_alone[frame] = nil
 	IconHub.collect(frame)
 	IconHub.layout()
 	IconHub.apply_pins()
@@ -154,55 +156,70 @@ local function shape_text()
 		if shape[1] == IconHubDB.shape then return shape[2] end
 	end
 end
-local function choose_shape()
-	IconHubDB.shape = this.value
-	UIDropDownMenu_SetSelectedValue(dropdown, this.value)
+local function choose_shape(value)
+	IconHubDB.shape = value
 	UIDropDownMenu_SetText(shape_text(), dropdown)
 	IconHub.position_hub()
 	IconHub.apply_pins()
 end
 local function fill_menu()
 	for _, shape in ipairs(SHAPES) do
-		UIDropDownMenu_AddButton({ text = shape[2], value = shape[1], func = choose_shape, checked = IconHubDB.shape == shape[1] })
+		local key = shape[1]
+		UIDropDownMenu_AddButton({ text = shape[2], func = function() choose_shape(key) end,
+			checked = IconHubDB.shape == key and 1 or nil })
 	end
 end
 local menu_ready = false -- the saved variables exist only after this file has loaded
-UIDropDownMenu_SetWidth(100, dropdown)
 
--- The two lists share one kind of row: a label and one button.
-local function make_row()
+-- The two lists share one kind of row (a label and one button) and one scroll frame each.
+local ROW_H, VISIBLE = 20, 8
+local LIST_W = 270 -- row width; the scroll bar sits to the right of it
+
+local function make_row(parent_list)
 	local row = CreateFrame('Frame', nil, options)
-	row:SetWidth(288); row:SetHeight(22)
+	row:SetWidth(LIST_W); row:SetHeight(ROW_H)
 	row.label = row:CreateFontString(nil, 'ARTWORK', 'GameFontHighlightSmall')
 	row.label:SetPoint('LEFT', row, 'LEFT', 0, 0)
 	row.label:SetJustifyH('LEFT')
 	row.button = CreateFrame('Button', nil, row, 'UIPanelButtonTemplate')
-	row.button:SetWidth(90); row.button:SetHeight(20)
+	row.button:SetWidth(90); row.button:SetHeight(ROW_H)
 	row.button:SetPoint('RIGHT', row, 'RIGHT', 0, 0)
-	row.button:SetScript('OnClick', function() row.action(row.target) end)
+	row.button:SetScript('OnClick', function() parent_list.action(row.target) end)
 	return row
 end
 
-local collected_rows, ignored_rows = {}, {}
-options.collected_rows, options.ignored_rows = collected_rows, ignored_rows
-local collected_title = label(options, 'Collected buttons', 16, -184)
-local ignored_title = label(options, 'Left alone', 16, -184)
-
-local function show_rows(pool, entries, y, text, action)
-	local count = table.getn(entries)
-	if count > MAX_ROWS then count = MAX_ROWS end
-	for i = 1, count do
-		local row = pool[i]
-		if not row then row = make_row(); pool[i] = row end
-		row:SetPoint('TOPLEFT', options, 'TOPLEFT', 16, y)
-		row.label:SetText(entries[i].name)
-		row.button:SetText(text)
-		row.target, row.action = entries[i].target, action
-		row:Show()
-		y = y - 22
+local function make_list(name, title, button_text, action, y)
+	local list = { rows = {}, entries = {}, text = button_text, action = action, y = y }
+	list.title = label(options, title, 16, y)
+	list.scroll = CreateFrame('ScrollFrame', 'IconHubOptions' .. name .. 'Scroll', options, 'FauxScrollFrameTemplate')
+	list.scroll:SetWidth(LIST_W + 6); list.scroll:SetHeight(VISIBLE * ROW_H)
+	list.scroll:SetPoint('TOPLEFT', options, 'TOPLEFT', 16, y - 20)
+	for i = 1, VISIBLE do
+		local row = make_row(list)
+		row:SetPoint('TOPLEFT', options, 'TOPLEFT', 16, y - 20 - (i - 1) * ROW_H)
+		row:Hide()
+		list.rows[i] = row
 	end
-	for i = count + 1, table.getn(pool) do pool[i]:Hide() end
-	return y
+	return list
+end
+
+local function update_list(list)
+	local count = table.getn(list.entries)
+	FauxScrollFrame_Update(list.scroll, count, VISIBLE, ROW_H)
+	local offset = FauxScrollFrame_GetOffset(list.scroll)
+	if offset > count - VISIBLE then offset = count - VISIBLE end
+	if offset < 0 then offset = 0 end
+	for i = 1, VISIBLE do
+		local row, entry = list.rows[i], list.entries[i + offset]
+		if entry then
+			row.label:SetText(entry.name)
+			row.button:SetText(list.text)
+			row.target = entry.target
+			row:Show()
+		else
+			row:Hide()
+		end
+	end
 end
 
 local function leave(frame) IconHub.leave_alone(frame); refresh() end
@@ -212,34 +229,41 @@ local function collect_again(name)
 	refresh()
 end
 
+local collected = make_list('Collected', 'Collected buttons', 'Leave alone', leave, -184)
+local ignored = make_list('Ignored', 'Left alone', 'Collect again', collect_again, -372)
+options.collected_rows, options.ignored_rows = collected.rows, ignored.rows
+options.collected_scroll, options.ignored_scroll = collected.scroll, ignored.scroll
+collected.scroll:SetScript('OnVerticalScroll', function()
+	FauxScrollFrame_OnVerticalScroll(ROW_H, function() update_list(collected) end)
+end)
+ignored.scroll:SetScript('OnVerticalScroll', function()
+	FauxScrollFrame_OnVerticalScroll(ROW_H, function() update_list(ignored) end)
+end)
+options:SetHeight(570)
+
 function refresh()
 	if not menu_ready then
 		menu_ready = true
 		UIDropDownMenu_Initialize(dropdown, fill_menu)
+		UIDropDownMenu_SetWidth(100, dropdown)
 	end
 	for i, game in ipairs(IconHub.GAME) do
 		boxes[i]:SetChecked(IconHubDB.game[game] and 1 or nil)
 	end
-	UIDropDownMenu_SetSelectedValue(dropdown, IconHubDB.shape)
 	UIDropDownMenu_SetText(shape_text(), dropdown)
 
-	local entries = {}
+	collected.entries = {}
 	for _, frame in ipairs(IconHub.collected) do
 		local state = IconHub.state[frame]
 		if state and not state.game then
-			table.insert(entries, { name = state.key or '(unnamed)', target = frame })
+			table.insert(collected.entries, { name = state.key or '(unnamed)', target = frame })
 		end
 	end
-	local y = -206
-	y = show_rows(collected_rows, entries, y, 'Leave alone', leave)
-
-	entries = {}
-	for name in pairs(IconHubDB.ignored) do table.insert(entries, { name = name, target = name }) end
-	table.sort(entries, function(a, b) return a.name < b.name end)
-	y = y - 8
-	ignored_title:SetPoint('TOPLEFT', options, 'TOPLEFT', 16, y)
-	y = show_rows(ignored_rows, entries, y - 22, 'Collect again', collect_again)
-	options:SetHeight(-y + 16)
+	ignored.entries = {}
+	for name in pairs(IconHubDB.ignored) do table.insert(ignored.entries, { name = name, target = name }) end
+	table.sort(ignored.entries, function(a, b) return a.name < b.name end)
+	update_list(collected)
+	update_list(ignored)
 end
 
 local function toggle_options()

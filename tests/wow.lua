@@ -121,7 +121,8 @@ function METHODS:CreateTexture() return region(self) end
 function METHODS:CreateFontString() return region(self) end
 -- Templates only add the named children the addon reads back: UICheckButtonTemplate has <name>Text,
 -- UIDropDownMenuTemplate has <name>Text and <name>Button.
-local TEMPLATE_CHILDREN = { UICheckButtonTemplate = { 'Text' }, UIDropDownMenuTemplate = { 'Text', 'Button' } }
+local TEMPLATE_CHILDREN = { UICheckButtonTemplate = { 'Text' }, UIDropDownMenuTemplate = { 'Text', 'Button' },
+	FauxScrollFrameTemplate = { 'ScrollBar' } }
 function CreateFrame(kind, name, parent, template)
 	local frame = object(parent)
 	frame.kind = kind
@@ -188,9 +189,22 @@ function IsControlKeyDown() return wow.ctrl and 1 or nil end
 -- wow.menu lists what it added, as the info tables.
 function UIDropDownMenu_Initialize(frame, init) wow.menu = {}; init() end
 function UIDropDownMenu_AddButton(info) table.insert(wow.menu, info) end
-function UIDropDownMenu_SetSelectedValue(frame, value) frame.selected = value end
 function UIDropDownMenu_SetText(text, frame) frame.dropdown_text = text end
 function UIDropDownMenu_SetWidth(width, frame) frame.width = width end
+
+-- FauxScrollFrame helpers (1.12 signatures). OnVerticalScroll reads this and arg1 like the client:
+-- the scroll value in pixels becomes the offset in rows.
+function FauxScrollFrame_Update(frame, items, shown, step)
+	local most = items - shown
+	if most < 0 then most = 0 end
+	if (frame.offset or 0) > most then frame.offset = most end
+	return items > shown
+end
+function FauxScrollFrame_GetOffset(frame) return frame.offset or 0 end
+function FauxScrollFrame_OnVerticalScroll(step, update)
+	this.offset = math.floor(arg1 / step + .5)
+	update()
+end
 
 -- The cursor, in screen pixels (every scale is 1).
 local cursor = { MINIMAP_X, MINIMAP_Y }
