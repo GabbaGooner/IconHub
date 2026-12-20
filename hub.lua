@@ -60,7 +60,7 @@ function IconHub.layout()
 	local n = 0
 	for _, frame in ipairs(IconHub.collected) do
 		local state = IconHub.state[frame]
-		if state and not state.pinned and not state.game then
+		if state and not state.pinned and not state.game and frame ~= (IconHub.dragging and IconHub.dragging()) then
 			-- Every collected frame lives in the panel, so a hidden one can't reappear on the map.
 			frame:SetFrameStrata(panel:GetFrameStrata())
 			frame:SetFrameLevel(panel:GetFrameLevel() + 2)

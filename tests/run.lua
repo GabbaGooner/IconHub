@@ -208,6 +208,23 @@ test('dragging the hub button along the edge saves its angle', function()
 	start(); drag(IconHubButton, 30, 72); near(IconHubDB.hub_angle, 30)
 end)
 
+test('the open panel does not pull a dragged grid button back', function()
+	start(); local b = wow.button('Fav', 10); IconHub.scan(); IconHub.toggle()
+	wow.call(b, 'OnDragStart'); wow.cursor_at(135, 75); wow.run(0.6)
+	equal(b:GetParent() == IconHubPanel, false); equal(b:GetFrameStrata(), 'TOOLTIP')
+	wow.call(b, 'OnDragStop')
+	near(IconHubDB.pins.Fav, 135); equal(b:GetParent(), Minimap)
+end)
+test('a drag whose frame gets hidden ends by itself', function()
+	start(); IconHub.set_game('MiniMapBattlefieldFrame', true)
+	local f = MiniMapBattlefieldFrame; f:Show()
+	wow.call(f, 'OnDragStart'); wow.cursor_at(10, 300); wow.run(0.1); f:Hide(); wow.run(0.2)
+	equal(f:GetParent(), Minimap)
+	local x = IconHub.edge_offset(175, 'round'); near(f.center[1], 800 + x)
+	local b = wow.button('Fav', 10); IconHub.scan(); drag(b, 135, 75)
+	near(IconHubDB.pins.Fav, 135)
+end)
+
 if arg[1] then
 	tests[arg[1]]()
 	return

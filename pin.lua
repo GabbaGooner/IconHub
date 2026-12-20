@@ -46,22 +46,28 @@ local function cursor_in_ui()
 	return x / scale, y / scale
 end
 
+local finish
+
 function IconHub.drag_start()
 	local frame = this
-	if drag or not frame then return end
+	if not frame then return end
+	if drag then finish(true) end -- a stale drag whose OnDragStop never came
 	local state = IconHub.state[frame]
 	local kind = 'button'
 	if frame == IconHubButton then kind = 'hub' elseif state and state.game then kind = 'game' elseif not state then return end
 	drag = { frame = frame, kind = kind, strata = frame:GetFrameStrata(), level = frame:GetFrameLevel() }
 	frame:SetFrameStrata('TOOLTIP')
+	local x, y = cursor_in_ui()
+	IconHub.place(frame, UIParent, 'CENTER', UIParent, 'BOTTOMLEFT', x, y) -- out of a closed panel at once
 	driver:SetScript('OnUpdate', function()
 		if not drag then return end
+		if not drag.frame:IsVisible() then finish(true); return end -- hidden mid-drag: no OnDragStop will come
 		local x, y = cursor_in_ui()
 		IconHub.place(drag.frame, UIParent, 'CENTER', UIParent, 'BOTTOMLEFT', x, y)
 	end)
 end
 
-function IconHub.drag_stop()
+function finish(cancel)
 	if not drag then return end
 	local frame, kind = drag.frame, drag.kind
 	local old_strata, old_level = drag.strata, drag.level
@@ -76,7 +82,7 @@ function IconHub.drag_stop()
 	local distance = math.sqrt(dx * dx + dy * dy)
 	local r = Minimap:GetWidth() / 2 * scale
 	local angle = IconHub.angle_of(dx, dy)
-	local edge = distance >= r - 15 and distance <= r + 40
+	local edge = not cancel and distance >= r - 15 and distance <= r + 40
 
 	local state = IconHub.state[frame]
 	if kind == 'hub' then
@@ -89,12 +95,18 @@ function IconHub.drag_stop()
 	elseif edge then
 		pin(frame, angle)
 		if state.key then IconHubDB.pins[state.key] = angle end
+	elseif cancel and state.pinned then
+		pin(frame, state.pin_angle)
 	else
 		state.pinned, state.pin_angle = nil, nil
 		if state.key then IconHubDB.pins[state.key] = nil end
 		IconHub.layout()
 	end
 end
+
+function IconHub.drag_stop() finish(false) end
+
+function IconHub.dragging() return drag and drag.frame end
 
 -- Runs after every scan: idempotent, and leaves a frame alone while it is being dragged.
 function IconHub.apply_pins()
