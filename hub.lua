@@ -36,8 +36,13 @@ panel:EnableMouse(true)
 panel:Hide()
 
 function IconHub.position_hub()
-	hub:ClearAllPoints()
-	hub:SetPoint('CENTER', Minimap, 'CENTER', IconHub.edge_offset(IconHubDB.hub_angle, IconHub.shape()))
+	local saved = IconHubDB.hub_pos
+	if saved then
+		local x, y = IconHub.clamp(hub, saved.x, saved.y)
+		IconHub.place(hub, UIParent, 'CENTER', UIParent, 'BOTTOMLEFT', x, y)
+	else
+		IconHub.place(hub, Minimap, 'CENTER', Minimap, 'CENTER', IconHub.edge_offset(IconHubDB.hub_angle, IconHub.shape()))
+	end
 end
 IconHub.on_ready(function() IconHub.position_hub() end)
 

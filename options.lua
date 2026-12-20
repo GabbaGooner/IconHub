@@ -283,8 +283,8 @@ end
 
 local function reset()
 	IconHubDB.pins, IconHubDB.ignored, IconHubDB.added = {}, {}, {}
-	IconHubDB.game, IconHubDB.game_angles = {}, {}
-	IconHubDB.hub_angle = 200
+	IconHubDB.game, IconHubDB.game_pos = {}, {}
+	IconHubDB.hub_angle, IconHubDB.hub_pos = 200, nil
 	ReloadUI()
 end
 

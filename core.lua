@@ -7,7 +7,7 @@ local DEFAULTS = {
 	ignored = function() return {} end,
 	added = function() return {} end,
 	game = function() return {} end,
-	game_angles = function() return {} end,
+	game_pos = function() return {} end,
 	shape = 'auto',
 }
 

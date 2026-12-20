@@ -65,6 +65,12 @@ end
 function METHODS:GetCenter()
 	if self.center then return self.center[1], self.center[2] end
 end
+-- wow.rect(frame, left, bottom, right, top) fixes the edges; without it they are unknown (nil).
+function wow.rect(frame, left, bottom, right, top) frame.edges = { left, bottom, right, top } end
+function METHODS:GetLeft() return self.edges and self.edges[1] end
+function METHODS:GetBottom() return self.edges and self.edges[2] end
+function METHODS:GetRight() return self.edges and self.edges[3] end
+function METHODS:GetTop() return self.edges and self.edges[4] end
 function METHODS:GetNumChildren() return table.getn(self.children) end
 function METHODS:GetChildren() return unpack(self.children) end
 -- An anchor is { point, relative frame, relative point, x, y }. A CENTER anchor on a frame with a
@@ -81,6 +87,8 @@ function METHODS:SetPoint(point, a, b, c, d)
 	self.anchor = { point, rel, relpoint, x or 0, y or 0 }
 	if point == 'CENTER' and relpoint == 'CENTER' and rel and rel.center then
 		self.center = { rel.center[1] + (x or 0), rel.center[2] + (y or 0) }
+	elseif point == 'CENTER' and relpoint == 'BOTTOMLEFT' and rel == UIParent then
+		self.center = { x or 0, y or 0 }
 	end
 end
 function METHODS:ClearAllPoints() self.anchor = nil end
@@ -212,6 +220,7 @@ end
 -- The cursor, in screen pixels (every scale is 1).
 local cursor = { MINIMAP_X, MINIMAP_Y }
 function GetCursorPosition() return cursor[1], cursor[2] end
+function wow.cursor_xy(x, y) cursor = { x, y } end
 function wow.cursor_at(angle, distance)
 	local radians = math.rad(angle)
 	cursor = { MINIMAP_X + distance * math.cos(radians), MINIMAP_Y + distance * math.sin(radians) }

@@ -1,4 +1,4 @@
--- Dragging: pin buttons to the minimap edge, move the hub button, and place the allowed game icons (Lua 5.0).
+-- Dragging: pin buttons anywhere on screen, move the hub button, and place the allowed game icons (Lua 5.0).
 IconHub = IconHub or {}
 
 local drag = nil -- { frame, kind, strata, level } while a drag is running
@@ -10,23 +10,56 @@ local function game_index(name)
 	end
 end
 
-local function game_angle(name)
-	local saved = IconHubDB.game_angles[name]
-	if saved then return saved end
-	return IconHubDB.hub_angle - 25 * (game_index(name) or 1)
+-- Keeps the centre of a frame on the screen.
+function IconHub.clamp(frame, x, y)
+	local halfw, halfh = (frame:GetWidth() or 0) / 2, (frame:GetHeight() or 0) / 2
+	local maxx, maxy = UIParent:GetWidth() - halfw, UIParent:GetHeight() - halfh
+	if x > maxx then x = maxx end
+	if x < halfw then x = halfw end
+	if y > maxy then y = maxy end
+	if y < halfh then y = halfh end
+	return x, y
 end
 
-local function on_minimap_edge(frame, angle, strata, level)
-	local x, y = IconHub.edge_offset(angle, IconHub.shape())
-	IconHub.place(frame, Minimap, 'CENTER', Minimap, 'CENTER', x, y)
+-- True while the open panel is under the cursor (cursor in UIParent units).
+function IconHub.over_panel()
+	if not IconHubPanel:IsShown() then return false end
+	local left, right, bottom, top = IconHubPanel:GetLeft(), IconHubPanel:GetRight(), IconHubPanel:GetBottom(), IconHubPanel:GetTop()
+	if not (left and right and bottom and top) then return false end
+	local scale = IconHubPanel:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	local x, y = GetCursorPosition()
+	x, y = x / UIParent:GetEffectiveScale(), y / UIParent:GetEffectiveScale()
+	return x >= left * scale and x <= right * scale and y >= bottom * scale and y <= top * scale
+end
+
+local function on_screen(frame, x, y, strata, level)
+	x, y = IconHub.clamp(frame, x, y)
+	IconHub.place(frame, UIParent, 'CENTER', UIParent, 'BOTTOMLEFT', x, y)
 	if strata then frame:SetFrameStrata(strata) end
 	if level then frame:SetFrameLevel(level) end
 end
 
-local function pin(frame, angle)
+local function pin(frame, x, y)
 	local state = IconHub.state[frame]
-	state.pinned, state.pin_angle = true, angle
-	on_minimap_edge(frame, angle, state.strata, state.level)
+	state.pinned, state.pin_pos = true, { x = x, y = y }
+	on_screen(frame, x, y, state.strata, state.level)
+end
+
+-- Default spot of an allowed game icon: left of the hub button, 34 px apart.
+local function game_default(name)
+	local i = 0
+	for _, game in ipairs(IconHub.GAME) do
+		if IconHubDB.game[game] and type(getglobal(game)) == 'table' then i = i + 1 end
+		if game == name then break end
+	end
+	if i < 1 then i = 1 end
+	local x, y = IconHubButton:GetCenter()
+	if not x then
+		local ox, oy = IconHub.edge_offset(IconHubDB.hub_angle, IconHub.shape())
+		local mx, my = Minimap:GetCenter()
+		x, y = (mx or 0) + ox, (my or 0) + oy
+	end
+	return x - 34 * i, y
 end
 
 local function place_game(name)
@@ -37,7 +70,10 @@ local function place_game(name)
 	if not state then return end
 	state.game = true
 	if drag and drag.frame == frame then return end
-	on_minimap_edge(frame, game_angle(name), state.strata, state.level)
+	local saved = IconHubDB.game_pos[name]
+	local x, y
+	if saved then x, y = saved.x, saved.y else x, y = game_default(name) end
+	on_screen(frame, x, y, state.strata, state.level)
 end
 
 local function cursor_in_ui()
@@ -71,39 +107,36 @@ end
 function finish(cancel)
 	if not drag then return end
 	local frame, kind = drag.frame, drag.kind
-	local old_strata, old_level = drag.strata, drag.level
 	drag = nil
 	driver:SetScript('OnUpdate', nil)
 
-	-- Where the cursor is, measured from the minimap centre.
 	local cx, cy = cursor_in_ui()
-	local mx, my = Minimap:GetCenter()
-	local scale = Minimap:GetEffectiveScale() / UIParent:GetEffectiveScale()
-	local dx, dy = cx - mx * scale, cy - my * scale
-	local distance = math.sqrt(dx * dx + dy * dy)
-	local r = Minimap:GetWidth() / 2 * scale
-	local angle = IconHub.angle_of(dx, dy)
-	local edge = not cancel and distance >= r - 15 and distance <= r + 40
-
 	local state = IconHub.state[frame]
 	if not state and kind ~= 'hub' then return end -- released mid-drag
 	if kind == 'hub' then
-		if edge then IconHubDB.hub_angle = angle end
-		on_minimap_edge(frame, IconHubDB.hub_angle, old_strata, old_level)
+		if not cancel then
+			local x, y = IconHub.clamp(frame, cx, cy)
+			IconHubDB.hub_pos = { x = x, y = y }
+		end
+		IconHub.position_hub()
 		IconHub.apply_pins() -- game icons on their default spot follow the hub
 	elseif kind == 'game' then
 		local name = frame:GetName()
-		if edge then IconHubDB.game_angles[name] = angle end
-		on_minimap_edge(frame, game_angle(name), old_strata, old_level)
-	elseif edge then
-		pin(frame, angle)
-		if state.key then IconHubDB.pins[state.key] = angle end
-	elseif cancel and state.pinned then
-		pin(frame, state.pin_angle)
-	else
-		state.pinned, state.pin_angle = nil, nil
+		if not cancel then
+			local x, y = IconHub.clamp(frame, cx, cy)
+			IconHubDB.game_pos[name] = { x = x, y = y }
+		end
+		place_game(name)
+	elseif cancel then
+		if state.pinned and state.pin_pos then pin(frame, state.pin_pos.x, state.pin_pos.y) else IconHub.layout() end
+	elseif IconHub.over_panel() then
+		state.pinned, state.pin_pos = nil, nil
 		if state.key then IconHubDB.pins[state.key] = nil end
 		IconHub.layout()
+	else
+		local x, y = IconHub.clamp(frame, cx, cy)
+		pin(frame, x, y)
+		if state.key then IconHubDB.pins[state.key] = { x = x, y = y } end
 	end
 end
 
@@ -116,8 +149,14 @@ function IconHub.apply_pins()
 	for _, frame in ipairs(IconHub.collected) do
 		local state = IconHub.state[frame]
 		if state and not state.game and not (drag and drag.frame == frame) then
-			local angle = state.key and IconHubDB.pins[state.key] or state.pin_angle
-			if angle then pin(frame, angle) end
+			local saved = state.key and IconHubDB.pins[state.key] or state.pin_pos
+			if type(saved) == 'number' then
+				IconHubDB.pins[state.key] = nil -- old data: an angle on the minimap edge
+				state.pinned, state.pin_pos = nil, nil
+				IconHub.layout()
+			elseif saved then
+				pin(frame, saved.x, saved.y)
+			end
 		end
 	end
 	for _, name in ipairs(IconHub.GAME) do
