@@ -28,6 +28,9 @@ for name in string.gmatch([[
 	SetPushedTexture SetHighlightTexture SetDisabledTexture SetCheckedTexture SetFontString SetOwner]], '%S+') do
 	METHODS[name] = function() end
 end
+-- Textures and fontstrings are regions: they have no scripts, like in the client.
+local FRAME_ONLY = { SetScript = true, GetScript = true, RegisterForDrag = true, RegisterEvent = true,
+	EnableMouse = true, RegisterForClicks = true }
 local frames, objects = {}, {}
 function METHODS:SetScript(name, handler) self.scripts[name] = handler end
 function METHODS:GetScript(name) return self.scripts[name] end
@@ -48,6 +51,8 @@ function METHODS:SetHeight(height) self.height = height end
 function METHODS:GetWidth() return self.width or 100 end
 function METHODS:GetHeight() return self.height or 100 end
 function METHODS:SetFrameStrata(strata) self.strata = strata end
+function METHODS:SetChecked(value) self.checked = value end
+function METHODS:GetChecked() return self.checked end
 function METHODS:GetFrameStrata() return self.strata or 'MEDIUM' end
 function METHODS:GetEffectiveScale() return 1 end
 function METHODS:GetObjectType() return self.kind end
@@ -99,6 +104,7 @@ function METHODS:GetName() return self.global_name end
 local function object(parent)
 	local result = setmetatable({ scripts = {}, events = {}, shown = true, parent = parent, children = {} }, {
 		__index = function(_, key)
+			if rawget(_, 'region') and FRAME_ONLY[key] then return nil end
 			if METHODS[key] then return METHODS[key] end
 			if string.find(key, '^[A-Z]') then error('not a known 1.12 method: ' .. key, 2) end
 		end,
@@ -106,14 +112,27 @@ local function object(parent)
 	table.insert(objects, result)
 	return result
 end
-function METHODS:CreateTexture() return object(self) end
-function METHODS:CreateFontString() return object(self) end
-function CreateFrame(kind, name, parent)
+local function region(parent)
+	local result = object(parent)
+	result.region = true
+	return result
+end
+function METHODS:CreateTexture() return region(self) end
+function METHODS:CreateFontString() return region(self) end
+-- Templates only add the named children the addon reads back: UICheckButtonTemplate has <name>Text,
+-- UIDropDownMenuTemplate has <name>Text and <name>Button.
+local TEMPLATE_CHILDREN = { UICheckButtonTemplate = { 'Text' }, UIDropDownMenuTemplate = { 'Text', 'Button' } }
+function CreateFrame(kind, name, parent, template)
 	local frame = object(parent)
 	frame.kind = kind
 	table.insert(frames, frame)
 	if parent then table.insert(parent.children, frame) end
 	if name then _G[name] = frame; frame.global_name = name end
+	if name and template then
+		for _, suffix in ipairs(TEMPLATE_CHILDREN[template] or {}) do
+			_G[name .. suffix] = suffix == 'Text' and region(frame) or object(frame)
+		end
+	end
 	return frame
 end
 
@@ -160,6 +179,18 @@ end
 
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) table.insert(wow.chat, msg) end }
 function ReloadUI() wow.reloads = (wow.reloads or 0) + 1 end
+
+-- Pick mode reads these: the frame under the cursor and whether Ctrl is held.
+function GetMouseFocus() return wow.mouse_focus end
+function IsControlKeyDown() return wow.ctrl and 1 or nil end
+
+-- The drop down helpers (1.12 argument order). Initialize runs the init function at once;
+-- wow.menu lists what it added, as the info tables.
+function UIDropDownMenu_Initialize(frame, init) wow.menu = {}; init() end
+function UIDropDownMenu_AddButton(info) table.insert(wow.menu, info) end
+function UIDropDownMenu_SetSelectedValue(frame, value) frame.selected = value end
+function UIDropDownMenu_SetText(text, frame) frame.dropdown_text = text end
+function UIDropDownMenu_SetWidth(width, frame) frame.width = width end
 
 -- The cursor, in screen pixels (every scale is 1).
 local cursor = { MINIMAP_X, MINIMAP_Y }
