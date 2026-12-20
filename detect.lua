@@ -10,10 +10,12 @@ end
 IconHub.NEVER = set { 'MiniMapTrackingFrame', 'GameTimeFrame', 'MinimapZoomIn', 'MinimapZoomOut',
 	'MinimapZoneTextButton', 'MinimapToggleButton', 'MinimapBorder', 'MinimapBorderTop', 'MinimapBackdrop',
 	'MiniMapWorldMapButton', 'MinimapPing', 'MinimapClock' }
-IconHub.GAME = { 'MiniMapBattlefieldFrame', 'TWMiniMapBattlefieldFrame', 'MiniMapMailFrame', 'MiniMapMeetingStoneFrame' }
--- One check box each in the options window; the server's battleground icon shares the vanilla one's box.
+-- The server's battleground finder (TWMiniMapBattlefieldFrame) is always shown, so it is not here:
+-- it goes into the hub like an addon button.
+IconHub.GAME = { 'MiniMapBattlefieldFrame', 'MiniMapMailFrame', 'MiniMapMeetingStoneFrame' }
+-- One check box each in the options window.
 IconHub.GAME_SETTINGS = {
-	{ label = 'Battleground icon', names = { 'MiniMapBattlefieldFrame', 'TWMiniMapBattlefieldFrame' } },
+	{ label = 'Battleground icon', names = { 'MiniMapBattlefieldFrame' } },
 	{ label = 'Mail icon', names = { 'MiniMapMailFrame' } },
 	{ label = 'Meeting stone icon', names = { 'MiniMapMeetingStoneFrame' } },
 }

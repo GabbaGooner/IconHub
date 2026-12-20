@@ -46,6 +46,9 @@ local function load_db()
 			if type(default) == 'function' then IconHubDB[key] = default() else IconHubDB[key] = default end
 		end
 	end
+	-- Change 1 briefly treated the server's battleground finder as a game icon; it is a hub button now.
+	IconHubDB.game.TWMiniMapBattlefieldFrame = nil
+	IconHubDB.game_pos.TWMiniMapBattlefieldFrame = nil
 	IconHub.db = IconHubDB
 end
 
