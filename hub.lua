@@ -10,8 +10,12 @@ IconHub.own[hub] = true
 IconHub.own[panel] = true
 
 hub:SetWidth(31); hub:SetHeight(31)
-hub:SetFrameStrata('MEDIUM')
-hub:SetFrameLevel(Minimap:GetFrameLevel() + 6)
+local function raise_hub()
+	-- SetParent resets strata and level, so this runs after every placement.
+	hub:SetFrameStrata('MEDIUM')
+	hub:SetFrameLevel(Minimap:GetFrameLevel() + 6)
+end
+raise_hub()
 hub:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
 hub:RegisterForDrag('LeftButton')
 hub:SetHighlightTexture('Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight')
@@ -43,6 +47,7 @@ function IconHub.position_hub()
 	else
 		IconHub.place(hub, Minimap, 'CENTER', Minimap, 'CENTER', IconHub.edge_offset(IconHubDB.hub_angle, IconHub.shape()))
 	end
+	raise_hub()
 end
 IconHub.on_ready(function() IconHub.position_hub() end)
 

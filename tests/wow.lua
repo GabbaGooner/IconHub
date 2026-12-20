@@ -108,6 +108,10 @@ function METHODS:SetParent(parent)
 	detach(self)
 	self.parent = parent
 	if parent and parent.children then table.insert(parent.children, self) end
+	-- The 1.12 client re-derives strata and level from the new parent.
+	if parent and parent.children and not rawget(self, 'region') then
+		self.strata = parent.strata or 'MEDIUM'; self.level = (parent.level or 0) + 1
+	end
 end
 function METHODS:GetName() return self.global_name end
 
