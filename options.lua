@@ -134,7 +134,9 @@ close:SetScript('OnClick', function() options:Hide() end)
 -- Game icons: one check button each.
 label(options, 'Game icons on the minimap edge', 16, -40)
 local boxes = {}
-for i, setting in ipairs(IconHub.GAME_SETTINGS) do
+for i, each in ipairs(IconHub.GAME_SETTINGS) do
+	-- Lua 5.0: a closure sees a for-loop variable as nil once the loop ends, so copy it.
+	local setting = each
 	local box = CreateFrame('CheckButton', 'IconHubOptionsGame' .. i, options, 'UICheckButtonTemplate')
 	box:SetWidth(24); box:SetHeight(24)
 	box:SetPoint('TOPLEFT', options, 'TOPLEFT', 16, -50 - i * 24)
