@@ -60,10 +60,17 @@ function IconHub.layout()
 	local n = 0
 	for _, frame in ipairs(IconHub.collected) do
 		local state = IconHub.state[frame]
-		if state and not state.pinned and not state.game and frame:IsShown() then
-			local row, col = math.floor(n / COLUMNS) + 1, math.mod(n, COLUMNS) + 1
-			IconHub.place(frame, panel, 'TOPLEFT', panel, 'TOPLEFT', PAD + (col - 1) * CELL, -(PAD + (row - 1) * CELL))
-			n = n + 1
+		if state and not state.pinned and not state.game then
+			-- Every collected frame lives in the panel, so a hidden one can't reappear on the map.
+			frame:SetFrameStrata(panel:GetFrameStrata())
+			frame:SetFrameLevel(panel:GetFrameLevel() + 2)
+			if frame:IsShown() then
+				local row, col = math.floor(n / COLUMNS) + 1, math.mod(n, COLUMNS) + 1
+				IconHub.place(frame, panel, 'TOPLEFT', panel, 'TOPLEFT', PAD + (col - 1) * CELL, -(PAD + (row - 1) * CELL))
+				n = n + 1
+			else
+				IconHub.place(frame, panel, 'TOPLEFT', panel, 'TOPLEFT', 0, 0)
+			end
 		end
 	end
 	if n < 1 then n = 1 end

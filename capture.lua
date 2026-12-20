@@ -40,6 +40,7 @@ function IconHub.collect(frame)
 		parent = frame:GetParent(), points = points,
 		drag_start = frame:GetScript('OnDragStart'), drag_stop = frame:GetScript('OnDragStop'),
 		key = frame:GetName(), seq = sequence,
+		strata = frame:GetFrameStrata(), level = frame:GetFrameLevel(),
 		SetParent = frame.SetParent, SetPoint = frame.SetPoint,
 		ClearAllPoints = frame.ClearAllPoints, SetAllPoints = frame.SetAllPoints,
 	}
@@ -71,6 +72,7 @@ function IconHub.release(frame)
 	for _, p in ipairs(state.points) do
 		frame:SetPoint(p[1], p[2], p[3], p[4], p[5])
 	end
+	frame:SetFrameStrata(state.strata); frame:SetFrameLevel(state.level)
 	frame:SetScript('OnDragStart', state.drag_start)
 	frame:SetScript('OnDragStop', state.drag_stop)
 	IconHub.state[frame] = nil
