@@ -59,7 +59,9 @@ function IconHub.candidates()
 	-- Added by hand: found by name, wherever they are.
 	for name in pairs(IconHubDB.added) do
 		local frame = getglobal(name)
-		if type(frame) == 'table' and frame.GetName and not IconHub.own[frame] then take(frame) end
+		if type(frame) == 'table' and frame.GetName and not IconHub.own[frame] and not IconHub.NEVER[name] then
+			take(frame)
+		end
 	end
 
 	table.sort(named, function(a, b) return a:GetName() < b:GetName() end)

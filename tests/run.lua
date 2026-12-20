@@ -94,6 +94,34 @@ test('unnamed buttons are found too', function()
 	equal(table.getn(IconHub.candidates()), 1)
 end)
 
+test('NEVER wins over names added by hand', function()
+	start(); IconHubDB.added.MiniMapTrackingFrame = true
+	equal(names(IconHub.candidates()), '')
+end)
+
+test('a collected button ignores its addon moving it', function()
+	start(); local b = wow.button('PfLike', 10); IconHub.scan()
+	local before = b.anchor
+	b:ClearAllPoints(); b:SetPoint('CENTER', Minimap, 'CENTER', 0, 0)
+	equal(same_anchor(b.anchor, before), true)
+end)
+test('release restores position and the addon drag scripts', function()
+	start(); local b = wow.button('Dragger', 10, { drags = true })
+	local start_script, anchor = b:GetScript('OnDragStart'), b.anchor
+	IconHub.scan(); IconHub.release(b)
+	equal(b:GetScript('OnDragStart'), start_script); equal(same_anchor(b.anchor, anchor), true)
+	b:SetPoint('CENTER', Minimap, 'CENTER', 1, 2); equal(b.anchor[4], 1)
+end)
+test('clicks still reach the addon', function()
+	start(); local b = wow.button('Clicky', 10); IconHub.scan()
+	wow.call(b, 'OnClick'); equal(b.clicks, 1)
+end)
+test('a button made after login is collected by the rescan', function()
+	start(); wow.run(1); local b = wow.button('Late', 10)
+	wow.run(10)
+	equal(IconHub.state[b] ~= nil, true)
+end)
+
 if arg[1] then
 	tests[arg[1]]()
 	return
