@@ -35,10 +35,15 @@ local frames, objects = {}, {}
 function METHODS:SetScript(name, handler) self.scripts[name] = handler end
 function METHODS:GetScript(name) return self.scripts[name] end
 function METHODS:RegisterEvent(name) self.events[name] = true end
-function METHODS:Show() self.shown = true end
-function METHODS:Hide() self.shown = false end
+-- Showing a frame refreshes the visibility of everything under it.
+local function refresh(frame)
+	frame.stale = nil
+	if frame.children then for _, child in ipairs(frame.children) do refresh(child) end end
+end
+function METHODS:Show() self.shown = true; refresh(self) end
+function METHODS:Hide() self.shown = false; self.stale = nil end
 function METHODS:IsShown() return self.shown end
-function METHODS:IsVisible() return visible(self) end
+function METHODS:IsVisible() if self.stale then return nil end return visible(self) end
 function METHODS:GetParent() return self.parent end
 function METHODS:GetID() return self.id end
 function METHODS:SetID(id) self.id = id end
@@ -105,6 +110,9 @@ local function detach(frame)
 	end
 end
 function METHODS:SetParent(parent)
+	-- Confirmed in the game (2026-12-21): a shown frame that was invisible because its parent was hidden
+	-- stays invisible after moving to a visible parent, until it is hidden and shown again.
+	if self.shown and not visible(self) then self.stale = true end
 	detach(self)
 	self.parent = parent
 	if parent and parent.children then table.insert(parent.children, self) end

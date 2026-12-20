@@ -36,6 +36,9 @@ end
 local function on_screen(frame, x, y, strata, level)
 	x, y = IconHub.clamp(frame, x, y)
 	IconHub.place(frame, UIParent, 'CENTER', UIParent, 'BOTTOMLEFT', x, y)
+	-- Confirmed in the game: a frame that came out of the closed panel stays invisible on UIParent
+	-- until it is hidden and shown again. Only for shown frames, so an addon's own Hide is kept.
+	if frame:IsShown() and not frame:IsVisible() then frame:Hide(); frame:Show() end
 	if strata then frame:SetFrameStrata(strata) end
 	if level then frame:SetFrameLevel(level) end
 end
